@@ -42,3 +42,41 @@ pub fn parse(packet: &[u8]) -> String {
 
     labels.join(".")
 }
+
+pub fn blocked_response(packet: &[u8]) -> Vec<u8> {
+    if packet.len() < 12 {
+        return Vec::new()
+    }
+    let mut response: Vec<u8> = packet.to_vec();
+
+    response[2] |= 0x80;
+    response[6] = 0x00;
+    response[7] = 0x01;
+
+    let mut offset: usize = 12;
+    loop {
+        if offset >= packet.len() {
+            return Vec::new();
+        }
+
+        let length: usize = packet[offset].into();
+        offset += 1;
+        if length == 0 {
+            break;
+        }
+        offset += length;
+    };
+    offset += 4;
+
+    response.truncate(offset);
+    response.extend_from_slice(&[
+        0xC0, 0x0C,
+        0x00, 0x01,
+        0x00, 0x01,
+        0x00, 0x00, 0x00, 0x3C,
+        0x00, 0x04,
+        0x00, 0x00, 0x00, 0x00,
+    ]);
+
+    response
+}

@@ -45,7 +45,16 @@ fn main() {
             }
         };
 
-        println!("Requesting {} from {}", utils::parse(&buffer[..size]), src);
+        let domain = utils::parse(&buffer[..size]);
+        println!("Requesting {} from {}", domain, src);
+
+        if domain == "example.com" {
+            let blocked_response = utils::blocked_response(&buffer[..size]);
+            if let Err(e) = socket.send_to(&blocked_response, src) {
+                eprintln!("Failed to send response: {}", e);
+            }
+            continue;
+        }
 
         let mut response = None;
         for resolver in &resolvers {
