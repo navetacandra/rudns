@@ -1,9 +1,14 @@
 use std::net::UdpSocket;
 use std::time::Duration;
+use std::collections::HashMap;
 
 mod utils;
+mod trie;
 
 fn main() {
+    let mut domain_trie = trie::Trie{node: HashMap::new()};
+    domain_trie.add("example.com"); // block example.com
+
     let socket = match UdpSocket::bind("127.0.0.1:53") {
         Ok(val) => val,
         Err(e) => {
@@ -48,7 +53,7 @@ fn main() {
         let domain = utils::parse(&buffer[..size]);
         println!("Requesting {} from {}", domain, src);
 
-        if domain == "example.com" {
+        if domain_trie.search(domain) {
             let blocked_response = utils::blocked_response(&buffer[..size]);
             if let Err(e) = socket.send_to(&blocked_response, src) {
                 eprintln!("Failed to send response: {}", e);
