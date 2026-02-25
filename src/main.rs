@@ -8,6 +8,7 @@ mod trie;
 fn main() {
     let mut domain_trie = trie::Trie{node: HashMap::new()};
     domain_trie.add("example.com"); // block example.com
+    domain_trie.add("*.example.net"); // block *.example.net (still can access example.net)
 
     let socket = match UdpSocket::bind("127.0.0.1:53") {
         Ok(val) => val,

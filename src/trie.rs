@@ -6,13 +6,16 @@ pub struct Node {
 }
 
 impl Node {
-    fn check(&self) -> bool {
+    fn check(&self) -> (bool, bool) {
+        let mut current = false;
+        let mut wildcard = false;
+
         if let Some(wc) = self.children.get("*") {
-            if wc.end { return true; }
+            if wc.end { wildcard = true; }
         }
 
-        if self.end { return true; }
-        false
+        if self.end { current = true; }
+        (current, wildcard)
     }
 }
 
@@ -48,24 +51,34 @@ impl Trie {
         let mut segments: Vec<&str> = domain.split(".").collect();
         segments.reverse();
 
+        let tld_only = segments.len() == 0;
         let mut cursor = 0;
-        let node: &Node;
+        let mut node: &Node;
 
         if let Some(tld) = self.node.get(segments[cursor]) {
             node = tld;
-            if node.check() { return true; }
+            let (curr, wild) = node.check();
+            if (tld_only && curr) || (!tld_only && wild) {
+                return true
+            }
         } else {
             return false;
         }
-
         cursor += 1;
+
         loop {
             if cursor >= segments.len() {
                 break;
             }
 
+            let end = cursor == segments.len() - 1;
             if let Some(child) = node.children.get(segments[cursor]) {
-                if child.check() { return true; }
+                let (curr, wild) = child.check();
+                if (end && curr) || (!end && wild) {
+                    return true
+                }
+
+                node = child;
             }
             cursor += 1;
         }
